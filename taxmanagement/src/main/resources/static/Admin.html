@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin | TaxFlow</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --bg-deep: #061e1e;
+            --accent-mint: #74f2ce;
+            --accent-gold: #fbbf24;
+            --border-rgba: rgba(116, 242, 206, 0.15);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            background: radial-gradient(circle at top right, #0d3a3a 0%, #061e1e 100%);
+            color: white; padding: 40px 5%; min-height: 100vh;
+        }
+        .admin-container { max-width: 1100px; margin: 0 auto; }
+        h1 { color: white; margin-bottom: 30px; }
+        h1 span { font-weight: 300; opacity: 0.6; }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border-rgba);
+            border-radius: 20px; padding: 30px; margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        h2 { color: var(--accent-mint); margin-bottom: 20px; font-weight: 600; font-size: 1.3rem; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 15px; color: var(--accent-mint); font-size: 11px; text-transform: uppercase; border-bottom: 2px solid var(--border-rgba); }
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; cursor: pointer; color: rgba(255,255,255,0.9); }
+        
+        tr.user-row:hover { background: rgba(116, 242, 206, 0.05); }
+        .selected-user { border-left: 4px solid var(--accent-mint); background: rgba(116, 242, 206, 0.08) !important; }
+
+        /* ACTION BUTTONS */
+        .btn-action-group { display: flex; gap: 8px; justify-content: center; }
+
+        .btn-edit {
+            background: rgba(116, 242, 206, 0.1); color: var(--accent-mint);
+            border: 1px solid var(--accent-mint); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.3s;
+        }
+        .btn-edit:hover { background: var(--accent-mint); color: var(--bg-deep); }
+
+        .btn-del {
+            background: rgba(244, 63, 94, 0.1); color: #f43f5e;
+            border: 1px solid #f43f5e; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.3s;
+        }
+        .btn-del:hover { background: #f43f5e; color: white; }
+        
+        #history-title span { color: var(--accent-gold); font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="admin-container">
+    <h1>Admin<span>Control</span></h1>
+
+    <div class="glass-card">
+        <h2>👥 User Management (Click row to see history)</h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Full Name</th>
+                        <th>Job Title</th>
+                        <th style="text-align: center;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="user-list-body">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="glass-card" id="history-section" style="display: none;">
+        <h2 id="history-title">📜 History for <span id="target-name">...</span></h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Base Amount</th>
+                        <th style="text-align: right;">Tax Result</th>
+                    </tr>
+                </thead>
+                <tbody id="history-list-body">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8080/api";
+
+    // 1. LOAD USERS (ADMIN OTOMATIS TERFILTER DARI BACKEND)
+    async function fetchUsers() {
+        try {
+            const res = await fetch(`${API_URL}/users`);
+            if (!res.ok) throw new Error();
+            const users = await res.json();
+            const body = document.getElementById('user-list-body');
+            
+            body.innerHTML = users.map(u => `
+                <tr class="user-row" id="row-${u.id}" onclick="showUserHistory(${u.id}, '${u.username}')">
+                    <td><b>@${u.username}</b></td>
+                    <td>${u.fullName || '-'}</td>
+                    <td>${u.jobTitle || 'N/A'}</td>
+                    <td style="text-align: center;" onclick="event.stopPropagation()">
+                        <div class="btn-action-group">
+                            <button class="btn-edit" onclick="editUser(${u.id})">Edit</button>
+                            <button class="btn-del" onclick="deleteUser(${u.id})">Delete</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (e) {
+            Swal.fire("Error", "Gagal konek ke API. Cek Spring Boot lu!", "error");
+        }
+    }
+
+    // 2. SHOW HISTORY KHUSUS USER YANG DIKLIK
+    async function showUserHistory(userId, username) {
+        // Efek Visual: Highlight Baris yang dipilih
+        document.querySelectorAll('.user-row').forEach(r => r.classList.remove('selected-user'));
+        document.getElementById(`row-${userId}`).classList.add('selected-user');
+
+        try {
+            const res = await fetch(`${API_URL}/users/${userId}/transactions`);
+            const history = await res.json();
+            
+            document.getElementById('history-section').style.display = 'block';
+            document.getElementById('target-name').innerText = `@${username}`;
+            
+            const body = document.getElementById('history-list-body');
+            if(history.length === 0) {
+                body.innerHTML = '<tr><td colspan="3" style="text-align:center; opacity:0.5; padding:20px;">User ini belum punya riwayat pajak.</td></tr>';
+            } else {
+                body.innerHTML = history.map(h => `
+                    <tr>
+                        <td>${h.category ? h.category.name : 'N/A'}</td>
+                        <td>Rp ${h.taxableAmount.toLocaleString('id-ID')}</td>
+                        <td style="text-align: right; color:var(--accent-gold); font-weight:bold;">Rp ${h.calculatedTax.toLocaleString('id-ID')}</td>
+                    </tr>
+                `).join('');
+            }
+            // Scroll otomatis ke section history biar admin tau
+            document.getElementById('history-section').scrollIntoView({ behavior: 'smooth' });
+        } catch (e) { console.error("Error fetching history"); }
+    }
+
+    function editUser(id) {
+    // Pindah ke halaman edit sambil bawa ID user
+        window.location.href = `edit-user.html?id=${id}`;
+    }
+    
+    // 4. FUNGSI DELETE
+    async function deleteUser(id) {
+        const confirm = await Swal.fire({
+            title: 'Hapus User?',
+            text: "User dan history pajaknya bakal ilang permanen!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#f43f5e',
+            confirmButtonText: 'Hapus!'
+        });
+
+        if (confirm.isConfirmed) {
+            try {
+                await fetch(`${API_URL}/users/${id}`, { method: 'DELETE' });
+                Swal.fire('Deleted!', 'User berhasil dibuang.', 'success');
+                fetchUsers(); // Refresh tabel user
+                document.getElementById('history-section').style.display = 'none'; // Sembunyikan detail
+            } catch (e) { Swal.fire('Error', 'Gagal hapus user', 'error'); }
+        }
+    }
+
+    // Init halaman
+    fetchUsers();
+</script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log in to TaxFlow</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --bg-deep: #061e1e;
+            --bg-card: rgba(255, 255, 255, 0.03);
+            --accent-mint: #74f2ce;
+            --text-white: #ffffff;
+            --text-muted: #a0aec0;
+            --input-bg: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-white);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at center, #0d3a3a 0%, #061e1e 100%);
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 40px;
+            text-align: center;
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .logo-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .logo-text {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--text-white);
+        }
+
+        .logo-text span {
+            color: var(--accent-mint);
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-white);
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            background: var(--input-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            font-size: 15px;
+            color: var(--text-white);
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--accent-mint);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .forgot-link {
+            display: block;
+            text-align: right;
+            color: var(--accent-mint);
+            text-decoration: none;
+            font-size: 13px;
+            margin-top: -10px;
+            margin-bottom: 25px;
+            opacity: 0.8;
+        }
+
+        .forgot-link:hover {
+            opacity: 1;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 15px;
+            background-color: var(--accent-mint);
+            color: var(--bg-deep);
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(116, 242, 206, 0.2);
+        }
+
+        .footer-text {
+            margin-top: 30px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .footer-text a {
+            color: var(--accent-mint);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .footer-text a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="logo-box">
+            <div class="logo-text">Tax<span>Flow.</span></div>
+        </div>
+
+        <h1>Log in</h1>
+        <p class="subtitle">Enter your credentials to access your tax dashboard</p>
+
+        <div class="form-group">
+            <input type="text" id="username" placeholder="Username" required>
+        </div>
+        <div class="form-group">
+            <input type="password" id="password" placeholder="Password" required>
+        </div>
+
+        <a href="#" class="forgot-link">Forgot Password?</a>
+
+        <button class="btn-login" onclick="handleLogin()">Log In</button>
+
+        <p class="footer-text">
+            Don't have an account? <a href="register.html">Sign up for free</a>
+        </p>
+    </div>
+
+    <script>
+        async function handleLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if(!username || !password) {
+                return Swal.fire({
+                    icon: 'warning',
+                    title: 'Oops...',
+                    text: 'Username dan Password jangan kosong bos!',
+                    background: '#0b2a2a',
+                    color: '#fff',
+                    confirmButtonColor: '#74f2ce'
+                });
+            }
+
+            try {
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                if (response.ok) {
+                    const user = await response.json();
+                    localStorage.setItem("userPajak", JSON.stringify(user));
+                    
+                    Swal.fire({
+                        title: "Login Berhasil!",
+                        text: "Mengarahkan ke dashboard...",
+                        icon: "success",
+                        timer: 1500,
+                        showConfirmButton: false,
+                        background: '#0b2a2a',
+                        color: '#fff'
+                    }).then(() => {
+                        if (user.role.toUpperCase() === 'ADMIN') {
+                            window.location.href = "admin.html";
+                        } else {
+                            window.location.href = user.onboarded ? "dashboard.html" : "onboarding.html";
+                        }
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal',
+                        text: 'Username atau password salah!',
+                        background: '#0b2a2a',
+                        color: '#fff'
+                    });
+                }
+            } catch (error) {
+                console.error("Login Error:", error);
+                Swal.fire("Error", "Server mati atau bermasalah!", "error");
+            }
+        }
+    </script>
+</body>
+</html>
