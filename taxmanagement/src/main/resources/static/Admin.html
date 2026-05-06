@@ -1,189 +1,332 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Super Admin | TaxFlow</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>TaxFlow | Administrative Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         :root {
-            --bg-deep: #061e1e;
-            --accent-mint: #74f2ce;
-            --accent-gold: #fbbf24;
-            --border-rgba: rgba(116, 242, 206, 0.15);
+            --bg-app: #f1f5f9;
+            --sidebar-navy: #0f172a;
+            --primary-emerald: #10b981;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --white: #ffffff;
+            --border-color: #e2e8f0;
+            --danger: #ef4444;
         }
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
-        body {
-            background: radial-gradient(circle at top right, #0d3a3a 0%, #061e1e 100%);
-            color: white; padding: 40px 5%; min-height: 100vh;
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg-app); color: var(--text-main); display: flex; min-height: 100vh; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 280px; background: var(--sidebar-navy); color: white;
+            padding: 40px 24px; display: flex; flex-direction: column; position: fixed; height: 100vh;
         }
-        .admin-container { max-width: 1100px; margin: 0 auto; }
-        h1 { color: white; margin-bottom: 30px; }
-        h1 span { font-weight: 300; opacity: 0.6; }
+        .logo { font-size: 22px; font-weight: 700; color: var(--white); margin-bottom: 40px; letter-spacing: -0.5px; }
+        .logo span { color: var(--primary-emerald); }
+
+        .nav-group { margin-bottom: 30px; }
+        .nav-label { font-size: 11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; margin-bottom: 15px; display: block; }
         
-        .glass-card {
-            background: rgba(255, 255, 255, 0.03);
-            backdrop-filter: blur(15px);
-            border: 1px solid var(--border-rgba);
-            border-radius: 20px; padding: 30px; margin-bottom: 30px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        .nav-link {
+            padding: 12px 16px; border-radius: 8px; color: #cbd5e1; text-decoration: none;
+            transition: 0.2s; margin-bottom: 4px; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 12px;
         }
-        h2 { color: var(--accent-mint); margin-bottom: 20px; font-weight: 600; font-size: 1.3rem; }
-        
+        .nav-link:hover { background: rgba(255,255,255,0.05); color: white; }
+        .nav-link.active { background: var(--primary-emerald); color: white; font-weight: 500; }
+
+        /* MAIN CONTENT */
+        .main-content { margin-left: 280px; flex: 1; padding: 40px 5%; }
+        .view-section { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .active-view { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        header { margin-bottom: 30px; }
+        h1 { font-size: 24px; font-weight: 600; color: var(--sidebar-navy); }
+
+        /* STAT CARDS */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 40px; }
+        .stat-card { background: var(--white); border: 1px solid var(--border-color); padding: 24px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .stat-card span { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-card h3 { font-size: 26px; margin-top: 8px; color: var(--sidebar-navy); font-weight: 700; }
+
+        /* GLASS CARD / TABLES */
+        .glass-card { background: var(--white); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .card-header { padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .card-header h2 { font-size: 16px; font-weight: 600; }
+
         table { width: 100%; border-collapse: collapse; }
-        th { text-align: left; padding: 15px; color: var(--accent-mint); font-size: 11px; text-transform: uppercase; border-bottom: 2px solid var(--border-rgba); }
-        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; cursor: pointer; color: rgba(255,255,255,0.9); }
+        th { background: #f8fafc; text-align: left; padding: 16px 24px; color: var(--text-muted); font-size: 11px; text-transform: uppercase; font-weight: 600; border-bottom: 1px solid var(--border-color); }
+        td { padding: 16px 24px; border-bottom: 1px solid var(--border-color); font-size: 14px; vertical-align: middle; }
         
-        tr.user-row:hover { background: rgba(116, 242, 206, 0.05); }
-        .selected-user { border-left: 4px solid var(--accent-mint); background: rgba(116, 242, 206, 0.08) !important; }
+        .payer-tag { font-weight: 600; color: var(--sidebar-navy); }
+        .tax-tag { color: var(--primary-emerald); font-weight: 700; }
+        .status-paid { color: #10b981; font-weight: 600; font-size: 12px; }
 
-        /* ACTION BUTTONS */
-        .btn-action-group { display: flex; gap: 8px; justify-content: center; }
+        /* BUTTONS */
+        .btn { padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; border: 1px solid transparent; transition: 0.2s; }
+        .btn-edit { background: #fff; border-color: var(--border-color); color: var(--text-main); }
+        .btn-edit:hover { background: #f1f5f9; }
+        .btn-del { background: #fef2f2; color: var(--danger); border-color: #fee2e2; }
+        .btn-del:hover { background: var(--danger); color: white; }
 
-        .btn-edit {
-            background: rgba(116, 242, 206, 0.1); color: var(--accent-mint);
-            border: 1px solid var(--accent-mint); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.3s;
-        }
-        .btn-edit:hover { background: var(--accent-mint); color: var(--bg-deep); }
-
-        .btn-del {
-            background: rgba(244, 63, 94, 0.1); color: #f43f5e;
-            border: 1px solid #f43f5e; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.3s;
-        }
-        .btn-del:hover { background: #f43f5e; color: white; }
-        
-        #history-title span { color: var(--accent-gold); font-style: italic; }
+        /* SETTINGS */
+        .form-control { width: 100%; padding: 12px; background: #f8fafc; border: 1px solid var(--border-color); color: var(--text-main); border-radius: 8px; margin-top: 8px; outline: none; transition: 0.2s; }
+        .form-control:focus { border-color: var(--primary-emerald); background: #fff; }
+        .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--border-color); }
     </style>
 </head>
 <body>
 
-<div class="admin-container">
-    <h1>Admin<span>Control</span></h1>
-
-    <div class="glass-card">
-        <h2>👥 User Management (Click row to see history)</h2>
-        <div style="overflow-x: auto;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Username</th>
-                        <th>Full Name</th>
-                        <th>Job Title</th>
-                        <th style="text-align: center;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="user-list-body">
-                    </tbody>
-            </table>
+    <nav class="sidebar">
+        <div class="logo">Tax<span>Flow</span> Admin</div>
+        
+        <div class="nav-group">
+            <span class="nav-label">Main Menu</span>
+            <div class="nav-link active" onclick="switchTab('dashboard')">📊 Dashboard Overview</div>
+            <div class="nav-link" onclick="switchTab('transactions')">📑 All Transactions</div>
         </div>
-    </div>
 
-    <div class="glass-card" id="history-section" style="display: none;">
-        <h2 id="history-title">📜 History for <span id="target-name">...</span></h2>
-        <div style="overflow-x: auto;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Category</th>
-                        <th>Base Amount</th>
-                        <th style="text-align: right;">Tax Result</th>
-                    </tr>
-                </thead>
-                <tbody id="history-list-body">
-                    </tbody>
-            </table>
+        <div class="nav-group">
+            <span class="nav-label">System</span>
+            <div class="nav-link" onclick="switchTab('tax-rates')">⚖️ Tax Rates</div>
+            <div class="nav-link" onclick="switchTab('settings')">⚙️ Configuration</div>
         </div>
-    </div>
-</div>
+
+        <div style="margin-top: auto;">
+            <a href="index.html" class="nav-link" style="color: #fda4af;">🚪 System Logout</a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <section id="dashboard" class="view-section active-view">
+            <header><h1>Administrator Overview</h1></header>
+
+            <div class="stats-grid">
+                <div class="stat-card"><span>Total Taxpayers</span><h3 id="stat-users">0</h3></div>
+                <div class="stat-card"><span>Tax Collected</span><h3 id="stat-tax">Rp 0</h3></div>
+                <div class="stat-card"><span>System Health</span><h3 style="color: var(--primary-emerald);">Stable</h3></div>
+            </div>
+
+            <div class="glass-card">
+                <div class="card-header"><h2>Taxpayer Directory</h2></div>
+                <table>
+                    <thead>
+                        <tr><th>Username</th><th>Full Name</th><th>Occupation</th><th style="text-align:right">Actions</th></tr>
+                    </thead>
+                    <tbody id="user-table-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="transactions" class="view-section">
+            <header><h1>Audit Logs: Transactions</h1></header>
+            <div class="glass-card">
+                <div class="card-header"><h2>All Recorded Transactions</h2></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Payer</th>
+                            <th>Tax Category</th>
+                            <th>Base Amount</th>
+                            <th>Tax Value</th>
+                            <th>Status</th>
+                            <th style="text-align:right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="all-transactions-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="tax-rates" class="view-section">
+            <header><h1>Fiscal Configuration</h1></header>
+            <div class="glass-card">
+                <div class="card-header"><h2>Active Tax Rates</h2></div>
+                <table>
+                    <thead><tr><th>Category Description</th><th>Current Rate</th><th>Last Updated</th><th>Action</th></tr></thead>
+                    <tbody>
+                        <tr><td>PPh Pasal 21 (Income Tax)</td><td><strong>5.0%</strong></td><td>01 May 2026</td><td><button class="btn btn-edit">Adjust</button></td></tr>
+                        <tr><td>Pajak Kendaraan Bermotor (PKB)</td><td><strong>2.0%</strong></td><td>12 Jan 2026</td><td><button class="btn btn-edit">Adjust</button></td></tr>
+                        <tr><td>PBB (Property Tax)</td><td><strong>0.1%</strong></td><td>20 Feb 2026</td><td><button class="btn btn-edit">Adjust</button></td></tr>
+                        <tr><td>PPN (Consumption Tax)</td><td><strong>11.0%</strong></td><td>01 Apr 2026</td><td><button class="btn btn-edit">Adjust</button></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="settings" class="view-section">
+            <header><h1>System Settings</h1></header>
+            
+            <div class="glass-card" style="padding: 30px; margin-bottom: 30px;">
+                <h2 style="margin-bottom:20px">🛡️ Admin Security</h2>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                    <div>
+                        <label style="font-size: 11px; color: var(--text-muted); font-weight: 700;">ADMINISTRATOR NAME</label>
+                        <input type="text" class="form-control" value="Master Admin TaxFlow">
+                    </div>
+                    <div>
+                        <label style="font-size: 11px; color: var(--text-muted); font-weight: 700;">RECOVERY EMAIL</label>
+                        <input type="email" class="form-control" value="admin-ops@taxflow.id">
+                    </div>
+                </div>
+                <button class="btn btn-edit" style="margin-top: 24px; background: var(--sidebar-navy); color:white; border:none" onclick="Swal.fire('Updated', 'System profile has been secured.', 'success')">Update Credentials</button>
+            </div>
+
+            <div class="glass-card" style="padding: 0 30px;">
+                <div class="settings-row">
+                    <div>
+                        <p style="font-weight: 600; font-size: 14px;">Maintenance Mode</p>
+                        <p style="font-size: 12px; color: var(--text-muted);">Restrict taxpayer access during updates.</p>
+                    </div>
+                    <input type="checkbox" style="width:20px; height:20px; accent-color: var(--primary-emerald);">
+                </div>
+                <div class="settings-row" style="border:none">
+                    <div>
+                        <p style="font-weight: 600; font-size: 14px;">Automatic Fiscal Reporting</p>
+                        <p style="font-size: 12px; color: var(--text-muted);">Send monthly tax summaries to users automatically.</p>
+                    </div>
+                    <input type="checkbox" checked style="width:20px; height:20px; accent-color: var(--primary-emerald);">
+                </div>
+            </div>
+        </section>
+    </main>
 
 <script>
-    const API_URL = "http://localhost:8080/api";
+    // API_URL diatur ke prefix Controller Admin Anda
+    const API_URL = "/api/admin";
 
-    // 1. LOAD USERS (ADMIN OTOMATIS TERFILTER DARI BACKEND)
-    async function fetchUsers() {
+    function switchTab(tabId) {
+        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active-view'));
+        document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+
+        const currentTab = document.getElementById(tabId);
+        if(currentTab) currentTab.classList.add('active-view');
+        
+        if(event && event.currentTarget) {
+            event.currentTarget.classList.add('active');
+        }
+
+        if(tabId === 'transactions') loadAllTransactions();
+        if(tabId === 'dashboard') initDashboard();
+    }
+
+    async function initDashboard() {
         try {
+            // Mengambil User dari /api/admin/users
             const res = await fetch(`${API_URL}/users`);
-            if (!res.ok) throw new Error();
             const users = await res.json();
-            const body = document.getElementById('user-list-body');
+            document.getElementById('stat-users').innerText = users.length;
             
+            const body = document.getElementById('user-table-body');
             body.innerHTML = users.map(u => `
-                <tr class="user-row" id="row-${u.id}" onclick="showUserHistory(${u.id}, '${u.username}')">
-                    <td><b>@${u.username}</b></td>
+                <tr>
+                    <td><span class="payer-tag">@${u.username}</span></td>
                     <td>${u.fullName || '-'}</td>
-                    <td>${u.jobTitle || 'N/A'}</td>
-                    <td style="text-align: center;" onclick="event.stopPropagation()">
-                        <div class="btn-action-group">
-                            <button class="btn-edit" onclick="editUser(${u.id})">Edit</button>
-                            <button class="btn-del" onclick="deleteUser(${u.id})">Delete</button>
+                    <td><span style="background:#f1f5f9; padding:4px 8px; border-radius:4px; font-size:11px; font-weight:600">${u.jobTitle || 'General'}</span></td>
+                    <td style="text-align:right">
+                        <div class="btn-group" style="display:flex; justify-content: flex-end; gap:8px">
+                            <button class="btn btn-edit" onclick="Swal.fire('Info', 'User profile management active', 'info')">Manage</button>
+                            <button class="btn btn-del" onclick="deleteUser(${u.id})">Terminate</button>
                         </div>
                     </td>
                 </tr>
-            `).join('');
-        } catch (e) {
-            Swal.fire("Error", "Gagal konek ke API. Cek Spring Boot lu!", "error");
-        }
+            `).join('') || '<tr><td colspan="4" style="text-align:center; padding:30px">No active taxpayers found.</td></tr>';
+            
+            // Load transactions silenly untuk update angka Total Collected di dashboard
+            loadAllTransactions(true); 
+        } catch (e) { console.error("Dashboard load failed", e); }
     }
 
-    // 2. SHOW HISTORY KHUSUS USER YANG DIKLIK
-    async function showUserHistory(userId, username) {
-        // Efek Visual: Highlight Baris yang dipilih
-        document.querySelectorAll('.user-row').forEach(r => r.classList.remove('selected-user'));
-        document.getElementById(`row-${userId}`).classList.add('selected-user');
-
+    async function loadAllTransactions(isDashboardUpdate = false) {
         try {
-            const res = await fetch(`${API_URL}/users/${userId}/transactions`);
-            const history = await res.json();
+            // Mengambil Transaksi dari /api/admin/transactions
+            const res = await fetch(`${API_URL}/transactions`);
+            const data = await res.json();
             
-            document.getElementById('history-section').style.display = 'block';
-            document.getElementById('target-name').innerText = `@${username}`;
-            
-            const body = document.getElementById('history-list-body');
-            if(history.length === 0) {
-                body.innerHTML = '<tr><td colspan="3" style="text-align:center; opacity:0.5; padding:20px;">User ini belum punya riwayat pajak.</td></tr>';
-            } else {
-                body.innerHTML = history.map(h => `
-                    <tr>
-                        <td>${h.category ? h.category.name : 'N/A'}</td>
-                        <td>Rp ${h.taxableAmount.toLocaleString('id-ID')}</td>
-                        <td style="text-align: right; color:var(--accent-gold); font-weight:bold;">Rp ${h.calculatedTax.toLocaleString('id-ID')}</td>
+            let totalCollected = 0;
+            const tableRows = data.map(t => {
+                totalCollected += (t.calculatedTax || 0);
+                return `
+                    <tr id="trx-${t.id}">
+                        <td><span class="payer-tag">@${t.user ? t.user.username : 'Guest'}</span></td>
+                        <td>${t.category ? t.category.name : 'Uncategorized'}</td>
+                        <td>Rp ${(t.taxableAmount || 0).toLocaleString('id-ID')}</td>
+                        <td><span class="tax-tag">Rp ${(t.calculatedTax || 0).toLocaleString('id-ID')}</span></td>
+                        <td><span class="status-paid">● Paid</span></td>
+                        <td style="text-align:right">
+                            <button class="btn btn-del" onclick="deleteTransaction(${t.id})">Delete</button>
+                        </td>
                     </tr>
-                `).join('');
+                `;
+            }).join('');
+
+            if(!isDashboardUpdate) {
+                const trxBody = document.getElementById('all-transactions-body');
+                if(trxBody) trxBody.innerHTML = tableRows || '<tr><td colspan="6" style="text-align:center; padding:30px">No transaction records.</td></tr>';
             }
-            // Scroll otomatis ke section history biar admin tau
-            document.getElementById('history-section').scrollIntoView({ behavior: 'smooth' });
-        } catch (e) { console.error("Error fetching history"); }
+            
+            const statTax = document.getElementById('stat-tax');
+            if(statTax) statTax.innerText = `Rp ${totalCollected.toLocaleString('id-ID')}`;
+            
+        } catch (e) { console.error("Audit log failed", e); }
     }
 
-    function editUser(id) {
-    // Pindah ke halaman edit sambil bawa ID user
-        window.location.href = `edit-user.html?id=${id}`;
-    }
-    
-    // 4. FUNGSI DELETE
-    async function deleteUser(id) {
-        const confirm = await Swal.fire({
-            title: 'Hapus User?',
-            text: "User dan history pajaknya bakal ilang permanen!",
+    async function deleteTransaction(id) {
+        const result = await Swal.fire({
+            title: 'Hapus Transaksi?',
+            text: "Data ini akan dihapus permanen dari audit log.",
             icon: 'warning',
             showCancelButton: true,
-            confirmButtonColor: '#f43f5e',
-            confirmButtonText: 'Hapus!'
+            confirmButtonColor: '#ef4444',
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal'
         });
 
-        if (confirm.isConfirmed) {
+        if (result.isConfirmed) {
             try {
-                await fetch(`${API_URL}/users/${id}`, { method: 'DELETE' });
-                Swal.fire('Deleted!', 'User berhasil dibuang.', 'success');
-                fetchUsers(); // Refresh tabel user
-                document.getElementById('history-section').style.display = 'none'; // Sembunyikan detail
-            } catch (e) { Swal.fire('Error', 'Gagal hapus user', 'error'); }
+                // DELETE ke /api/admin/transactions/{id}
+                const res = await fetch(`${API_URL}/transactions/${id}`, { method: 'DELETE' });
+                if(res.ok) {
+                    await Swal.fire('Deleted!', 'Transaction record removed.', 'success');
+                    loadAllTransactions(); 
+                } else {
+                    Swal.fire('Error', 'Gagal menghapus data dari server.', 'error');
+                }
+            } catch (e) { Swal.fire('Error', 'Gagal menghubungi server.', 'error'); }
         }
     }
 
-    // Init halaman
-    fetchUsers();
+    async function deleteUser(id) {
+        const result = await Swal.fire({
+            title: 'Terminate Account?',
+            text: "Tindakan ini akan menghapus user secara permanen.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            confirmButtonText: 'Ya, Hapus'
+        });
+
+        if (result.isConfirmed) {
+            try {
+                // DELETE ke /api/admin/users/{id}
+                const res = await fetch(`${API_URL}/users/${id}`, { method: 'DELETE' });
+                if(res.ok) {
+                    await Swal.fire('Terminated', 'Account has been removed.', 'success');
+                    initDashboard();
+                } else {
+                    Swal.fire('Error', 'Gagal menghapus user.', 'error');
+                }
+            } catch (e) { Swal.fire('Error', 'Gagal menghubungi server.', 'error'); }
+        }
+    }
+
+    window.onload = initDashboard;
 </script>
 </body>
 </html>

@@ -37,13 +37,19 @@ public class UserController {
                 .collect(Collectors.toList());
     }
 
-    // 2. AMBIL TRANSAKSI BERDASARKAN USER ID
+    // 2. AMBIL TRANSAKSI BERDASARKAN USER ID (Buat Detail History per User)
     @GetMapping("/users/{userId}/transactions")
     public List<TaxTransaction> getUserTransactions(@PathVariable Long userId) {
         return transactionRepository.findByUserId(userId);
     }
 
-    // 3. UPDATE USER
+    // 3. AMBIL SEMUA TRANSAKSI (Tambahan biar menu Transactions di Admin bisa diakses)
+    @GetMapping("/transactions")
+    public List<TaxTransaction> getAllTransactions() {
+        return transactionRepository.findAll();
+    }
+
+    // 4. UPDATE USER
     @PutMapping("/users/{id}")
     public User updateUser(@PathVariable Long id, @RequestBody User userDetails) {
         User user = userRepository.findById(id).orElseThrow();
@@ -52,7 +58,7 @@ public class UserController {
         return userRepository.save(user);
     }
 
-    // 4. HAPUS USER (TAMBAHIN INI BIAR TOMBOL DELETE JALAN)
+    // 5. HAPUS USER
     @DeleteMapping("/users/{id}")
     public void deleteUser(@PathVariable Long id) {
         userRepository.deleteById(id);
